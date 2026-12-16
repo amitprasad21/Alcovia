@@ -1,0 +1,410 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  CRO
+  STUDENT
+  PARENT
+}
+
+enum OnboardingStage {
+  TRIGGERED
+  PARENT_LINK_SENT
+  PARENT_FORM_COMPLETED
+  APP_LINK_SENT
+  FIRST_LOGIN_COMPLETED
+  ADAPTIVE_ONBOARDING_COMPLETED
+  ACTIVE
+}
+
+enum PaymentSource {
+  RAZORPAY
+  TRIAL
+}
+
+enum WebhookStatus {
+  RECEIVED
+  PROCESSED
+  FAILED
+  IGNORED
+}
+
+enum NotificationChannel {
+  SMS
+  WHATSAPP
+  EMAIL
+  IN_APP
+}
+
+enum NotificationStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+  CANCELLED
+}
+
+enum RecipientType {
+  PARENT
+  STUDENT
+  CRO
+  ADMIN
+}
+
+enum QuestionType {
+  SINGLE_CHOICE
+  MULTI_CHOICE
+  TEXT
+  BOOLEAN
+}
+
+enum BranchOperator {
+  EQUALS
+  NOT_EQUALS
+  IN
+}
+
+enum EscalationPolicy {
+  NOTIFY_CRO
+  PAUSE_AND_FLAG
+  NOTIFY_ADMIN_AND_CRO
+}
+
+enum WorkflowJobStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  DEFERRED
+  FAILED
+}
+
+enum MentorSessionStatus {
+  PENDING
+  COMPLETED
+  MISSED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         Role
+  phone        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  studentProfile  Student?  @relation("StudentUser")
+  parentProfile   Parent?   @relation("ParentUser")
+  assignedStudents Student[] @relation("CroAssignments")
+  auditLogs       AuditLog[]
+}
+
+model Student {
+  id                 String          @id @default(cuid())
+  userId             String?         @unique
+  user               User?           @relation("StudentUser", fields: [userId], references: [id])
+  name               String
+  email              String?
+  phone              String?
+  grade              String?
+  schoolName         String?
+  city               String?
+  preferredStudyTime String?
+  assignedCroId      String?
+  assignedCro        User?           @relation("CroAssignments", fields: [assignedCroId], references: [id])
+  currentStage       OnboardingStage @default(TRIGGERED)
+  stageEnteredAt     DateTime        @default(now())
+  automationPaused   Boolean         @default(false)
+  firstLoginAt       DateTime?
+  isSampleData       Boolean         @default(false)
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  parent            Parent?
+  payments          Payment[]
+  onboardingProcess OnboardingProcess?
+  tokens            OnboardingToken[]
+  answers           OnboardingAnswer[]
+  notifications     Notification[]
+  workflowJobs      WorkflowJob[]
+  activityEvents    ActivityEvent[]
+  studyLogs         DailyStudyLog[]
+  mentorSessions    MentorSession[]
+
+  @@index([currentStage])
+  @@index([assignedCroId])
+}
+
+model Parent {
+  id        String   @id @default(cuid())
+  userId    String?  @unique
+  user      User?    @relation("ParentUser", fields: [userId], references: [id])
+  studentId String   @unique
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  name      String
+  email     String
+  phone     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  studentId         String
+  student           Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  source            PaymentSource
+  externalPaymentId String?       @unique
+  idempotencyKey    String        @unique
+  amountInr         Int           @default(0)
+  currency          String        @default("INR")
+  status            String        @default("CAPTURED")
+  createdAt         DateTime      @default(now())
+}
+
+model WebhookEvent {
+  id           String        @id @default(cuid())
+  eventId      String        @unique
+  provider     String        @default("RAZORPAY")
+  eventType    String
+  payloadJson  Json
+  status       WebhookStatus @default(RECEIVED)
+  errorMessage String?
+  processedAt  DateTime?
+  createdAt    DateTime      @default(now())
+}
+
+model OnboardingProcess {
+  id                    String          @id @default(cuid())
+  studentId             String          @unique
+  student               Student         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  stage                 OnboardingStage @default(TRIGGERED)
+  parentFormCompletedAt DateTime?
+  appLinkSentAt         DateTime?
+  firstLoginAt          DateTime?
+  adaptiveCompletedAt   DateTime?
+  reminderCount         Int             @default(0)
+  escalationCount       Int             @default(0)
+  escalatedAt           DateTime?
+  isPaused              Boolean         @default(false)
+  pausedAt              DateTime?
+  lastReminderAt        DateTime?
+  nextReminderAt        DateTime?
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+}
+
+model OnboardingToken {
+  id            String    @id @default(cuid())
+  studentId     String
+  student       Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  tokenHash     String    @unique
+  expiresAt     DateTime
+  usedAt        DateTime?
+  invalidatedAt DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([studentId])
+}
+
+model Question {
+  id         String       @id @default(cuid())
+  key        String       @unique
+  version    Int          @default(1)
+  prompt     String
+  helpText   String?
+  type       QuestionType @default(SINGLE_CHOICE)
+  orderIndex Int          @default(0)
+  isEnabled  Boolean      @default(true)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  options        QuestionOption[]
+  branchingRules BranchingRule[]
+  answers        OnboardingAnswer[]
+}
+
+model QuestionOption {
+  id         String   @id @default(cuid())
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  label      String
+  value      String
+  orderIndex Int      @default(0)
+
+  @@index([questionId])
+}
+
+model BranchingRule {
+  id                   String         @id @default(cuid())
+  questionId           String
+  question             Question       @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  dependsOnQuestionKey String
+  operator             BranchOperator @default(EQUALS)
+  expectedValue        String
+
+  @@index([questionId])
+}
+
+model OnboardingAnswer {
+  id              String   @id @default(cuid())
+  studentId       String
+  student         Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  questionId      String
+  question        Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  questionKey     String
+  questionVersion Int
+  answerValue     String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([studentId, questionKey])
+}
+
+model Notification {
+  id               String              @id @default(cuid())
+  studentId        String
+  student          Student             @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  recipientType    RecipientType
+  recipientAddress String
+  channel          NotificationChannel
+  templateKey      String
+  subject          String?
+  content          String
+  status           NotificationStatus  @default(PENDING)
+  attemptCount     Int                 @default(0)
+  maxAttempts      Int                 @default(3)
+  scheduledAt      DateTime
+  sentAt           DateTime?
+  failureReason    String?
+  relatedStage     OnboardingStage
+  fallbackFromId   String?
+  isNeedsAttention Boolean             @default(false)
+  resolvedAt       DateTime?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  attempts NotificationAttempt[]
+
+  @@index([studentId])
+  @@index([status])
+  @@index([isNeedsAttention])
+}
+
+model NotificationAttempt {
+  id             String              @id @default(cuid())
+  notificationId String
+  notification   Notification        @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  attemptNumber  Int
+  channel        NotificationChannel
+  status         NotificationStatus
+  errorMessage   String?
+  attemptedAt    DateTime            @default(now())
+
+  @@index([notificationId])
+}
+
+model ReminderConfig {
+  id                      String           @id @default(cuid())
+  key                     String           @unique @default("DEFAULT")
+  reminderIntervalMinutes Int              @default(240)
+  quietStartHour          Int              @default(20)
+  quietEndHour            Int              @default(8)
+  maxReminders            Int              @default(3)
+  escalationPolicy        EscalationPolicy @default(NOTIFY_CRO)
+  apkDownloadUrl          String           @default("https://cdn.alcovia.example.com/app/alcovia-student-v1.0.0.apk")
+  updatedAt               DateTime         @updatedAt
+}
+
+model NotificationTemplate {
+  id        String              @id @default(cuid())
+  key       String              @unique
+  channel   NotificationChannel
+  subject   String?
+  body      String
+  updatedAt DateTime            @updatedAt
+}
+
+model WorkflowJob {
+  id           String            @id @default(cuid())
+  studentId    String
+  student      Student           @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  jobType      String
+  bullJobId    String            @unique
+  scheduledFor DateTime
+  status       WorkflowJobStatus @default(SCHEDULED)
+  payloadJson  Json?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  @@index([studentId, status])
+}
+
+model ActivityEvent {
+  id           String   @id @default(cuid())
+  studentId    String
+  student      Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  actorId      String?
+  actorRole    String?
+  eventType    String
+  title        String
+  description  String
+  metadataJson Json?
+  createdAt    DateTime @default(now())
+
+  @@index([studentId, createdAt])
+}
+
+model DailyStudyLog {
+  id             String   @id @default(cuid())
+  studentId      String
+  student        Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  logDate        DateTime
+  minutesStudied Int
+  notes          String?
+  createdAt      DateTime @default(now())
+
+  @@index([studentId, logDate])
+}
+
+model MentorSession {
+  id          String              @id @default(cuid())
+  studentId   String
+  student     Student             @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  scheduledAt DateTime
+  status      MentorSessionStatus @default(PENDING)
+  topic       String
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@index([studentId, scheduledAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id])
+  actorEmail String?
+  action     String
+  entityType String
+  entityId   String
+  beforeJson Json?
+  afterJson  Json?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model DemoClock {
+  id            String   @id @default(cuid())
+  key           String   @unique @default("DEFAULT")
+  offsetMinutes Int      @default(0)
+  updatedAt     DateTime @updatedAt
+}
