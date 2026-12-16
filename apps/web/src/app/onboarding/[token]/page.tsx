@@ -35,7 +35,8 @@ export default function ParentOnboardingPage() {
   const [parentEmail, setParentEmail] = useState('');
   const [studentName, setStudentName] = useState('');
   const [studentPhone, setStudentPhone] = useState('');
-  const [studentGrade, setStudentGrade] = useState('Class 10');
+  const [studentGrade, setStudentGrade] = useState('Grade 10');
+  const [preferredStudyTime, setPreferredStudyTime] = useState('Evening (6 PM - 9 PM)');
   const [schoolName, setSchoolName] = useState('');
   const [city, setCity] = useState('');
 
@@ -49,6 +50,7 @@ export default function ParentOnboardingPage() {
           setStudentName(res.student.name);
           setStudentPhone(res.student.phone);
           if (res.student.grade) setStudentGrade(res.student.grade);
+          if (res.student.preferredStudyTime) setPreferredStudyTime(res.student.preferredStudyTime);
           setSchoolName(res.student.schoolName);
           setCity(res.student.city);
         }
@@ -72,6 +74,7 @@ export default function ParentOnboardingPage() {
           studentName,
           studentPhone,
           studentGrade,
+          preferredStudyTime,
           schoolName,
           city,
         }),
@@ -91,7 +94,9 @@ export default function ParentOnboardingPage() {
           </div>
           <div>
             <h1 className="text-lg font-semibold text-[#1a1f1c]">Alcovia Parent Onboarding</h1>
-            <p className="text-xs text-[#5c6660]">Secure single-use registration form</p>
+            <p className="text-xs text-[#5c6660]">
+              Teen Mentorship &amp; Ambition Program (Grades 6–12) • Single-use link
+            </p>
           </div>
         </div>
 
@@ -165,15 +170,36 @@ export default function ParentOnboardingPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium mb-1">Grade *</label>
-                <input
+                <label className="block text-xs font-medium mb-1">Grade (6–12) *</label>
+                <select
                   required
                   value={studentGrade}
                   onChange={(e) => setStudentGrade(e.target.value)}
-                  className="w-full px-3 py-1.5 text-sm border border-[#e2e6e1] rounded-md"
-                />
+                  className="w-full px-3 py-1.5 text-sm border border-[#e2e6e1] rounded-md bg-white"
+                >
+                  {['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12'].map(
+                    (g) => (
+                      <option key={g} value={g}>
+                        {g}
+                      </option>
+                    ),
+                  )}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1">Preferred Deep-Work Window</label>
+                <select
+                  value={preferredStudyTime}
+                  onChange={(e) => setPreferredStudyTime(e.target.value)}
+                  className="w-full px-3 py-1.5 text-sm border border-[#e2e6e1] rounded-md bg-white"
+                >
+                  <option value="Morning (6 AM - 8 AM)">Morning (6 AM – 8 AM)</option>
+                  <option value="Afternoon (4 PM - 6 PM)">Afternoon (4 PM – 6 PM)</option>
+                  <option value="Evening (6 PM - 9 PM)">Evening (6 PM – 9 PM)</option>
+                  <option value="Night (9 PM - 11 PM)">Night (9 PM – 11 PM)</option>
+                </select>
               </div>
               <div>
                 <label className="block text-xs font-medium mb-1">School Name *</label>
@@ -181,7 +207,7 @@ export default function ParentOnboardingPage() {
                   required
                   value={schoolName}
                   onChange={(e) => setSchoolName(e.target.value)}
-                  placeholder="DPS / NPS"
+                  placeholder="DPS / NPS / Modern School"
                   className="w-full px-3 py-1.5 text-sm border border-[#e2e6e1] rounded-md"
                 />
               </div>
@@ -191,7 +217,7 @@ export default function ParentOnboardingPage() {
                   required
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  placeholder="Bengaluru"
+                  placeholder="Gurugram / Bengaluru"
                   className="w-full px-3 py-1.5 text-sm border border-[#e2e6e1] rounded-md"
                 />
               </div>

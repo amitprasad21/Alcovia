@@ -41,7 +41,9 @@ export default function LoginPage() {
           </div>
           <div>
             <h1 className="text-lg font-semibold text-[#1a1f1c]">Alcovia Onboarding Engine</h1>
-            <p className="text-xs text-[#5c6660]">Sign in to Admin, CRO, or Student Portal</p>
+            <p className="text-xs text-[#5c6660]">
+              Teen Mentorship (Grades 6–12) • Admin, CRO &amp; Student Portal
+            </p>
           </div>
         </div>
 

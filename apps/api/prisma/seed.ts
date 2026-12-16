@@ -82,9 +82,9 @@ async function main() {
       isEnabled: true,
       options: {
         create: [
-          { label: 'Excel in school & board exams', value: 'SCHOOL_EXCELLENCE', orderIndex: 1 },
-          { label: 'Build a real startup project', value: 'ENTREPRENEURSHIP', orderIndex: 2 },
-          { label: 'Improve daily study consistency & habits', value: 'HABITS', orderIndex: 3 },
+          { label: 'Launch a real-world project / startup', value: 'ENTREPRENEURSHIP', orderIndex: 1 },
+          { label: 'Master deep-work, study consistency & well-being', value: 'HABITS', orderIndex: 2 },
+          { label: 'Explore careers via 1:1 mentors & The Syndicate', value: 'MENTORSHIP', orderIndex: 3 },
         ],
       },
     },

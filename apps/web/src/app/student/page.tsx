@@ -189,7 +189,7 @@ export default function StudentPortalPage() {
         <section className="bg-white border border-[#e2e6e1] rounded-lg p-6 space-y-4">
           <div className="flex items-center gap-2">
             <BookOpen className="w-4 h-4 text-[#1b4332]" />
-            <h2 className="text-base font-semibold text-[#1a1f1c]">Daily Study Log</h2>
+            <h2 className="text-base font-semibold text-[#1a1f1c]">Deep-Work &amp; Daily Study Log</h2>
           </div>
 
           <form
