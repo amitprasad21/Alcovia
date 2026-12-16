@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 import { AdminShell } from '@/components/AdminShell';
+import { useToast } from '@/components/ToastProvider';
 import { apiFetch } from '@/lib/api';
 
 interface NeedsAttentionResponse {
@@ -34,6 +35,7 @@ interface NeedsAttentionResponse {
 
 export default function NeedsAttentionPage() {
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
   const { data, isLoading } = useQuery({
     queryKey: ['admin-needs-attention'],
     queryFn: () => apiFetch<NeedsAttentionResponse>('/api/admin/needs-attention'),
@@ -41,12 +43,18 @@ export default function NeedsAttentionPage() {
 
   const retryMutation = useMutation({
     mutationFn: (id: string) => apiFetch(`/api/admin/notifications/${id}/retry`, { method: 'POST' }),
-    onSuccess: () => queryClient.invalidateQueries(),
+    onSuccess: () => {
+      queryClient.invalidateQueries();
+      showToast('Retry executed — check Outbox for updated status');
+    },
   });
 
   const resolveMutation = useMutation({
     mutationFn: (id: string) => apiFetch(`/api/admin/notifications/${id}/resolve`, { method: 'POST' }),
-    onSuccess: () => queryClient.invalidateQueries(),
+    onSuccess: () => {
+      queryClient.invalidateQueries();
+      showToast('Issue marked as resolved');
+    },
   });
 
   return (

@@ -8,14 +8,17 @@ import {
   GitBranch,
   LayoutDashboard,
   LogOut,
+  Menu,
   RotateCcw,
   Settings,
   Users,
+  X,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import { apiFetch } from '@/lib/api';
+import { useToast } from './ToastProvider';
 
 interface ClockState {
   realTime: string;
@@ -45,6 +48,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const { data: meData, isLoading: meLoading } = useQuery({
     queryKey: ['auth-me'],
@@ -60,30 +65,39 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   const advanceMutation = useMutation({
     mutationFn: (minutes: number) =>
-      apiFetch('/api/admin/clock/advance', {
+      apiFetch<{ processedJobs?: number; clock?: ClockState }>('/api/admin/clock/advance', {
         method: 'POST',
         body: JSON.stringify({ minutes }),
       }),
-    onSuccess: () => {
+    onSuccess: (res, minutes) => {
       queryClient.invalidateQueries();
+      showToast(
+        `Clock advanced +${minutes / 60}h (${res.processedJobs ?? 0} due job(s) processed)`,
+      );
     },
+    onError: (err) => showToast(err instanceof Error ? err.message : 'Failed to advance clock', 'error'),
   });
 
   const jumpIstMutation = useMutation({
     mutationFn: (payload: { hour: number; forceNextDay?: boolean }) =>
-      apiFetch('/api/admin/clock/jump-ist', {
+      apiFetch<{ processedJobs?: number; clock?: ClockState }>('/api/admin/clock/jump-ist', {
         method: 'POST',
         body: JSON.stringify(payload),
       }),
-    onSuccess: () => {
+    onSuccess: (res) => {
       queryClient.invalidateQueries();
+      showToast(
+        `Clock jumped to ${res.clock?.istFormatted ?? 'target IST'} (${res.processedJobs ?? 0} job(s) processed)`,
+      );
     },
+    onError: (err) => showToast(err instanceof Error ? err.message : 'Failed to jump clock', 'error'),
   });
 
   const resetClockMutation = useMutation({
     mutationFn: () => apiFetch('/api/admin/clock/reset', { method: 'POST' }),
     onSuccess: () => {
       queryClient.invalidateQueries();
+      showToast('Demo clock reset to real IST time');
     },
   });
 
@@ -128,17 +142,27 @@ export function AdminShell({ children }: { children: ReactNode }) {
       {/* Sidebar */}
       <aside className="w-full md:w-64 bg-white border-b md:border-b-0 md:border-r border-[#e2e6e1] flex flex-col justify-between shrink-0">
         <div>
-          <div className="px-5 py-4 border-b border-[#e2e6e1] flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-md bg-[#1b4332] text-white flex items-center justify-center font-bold text-sm">
-              A
+          <div className="px-5 py-4 border-b border-[#e2e6e1] flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-md bg-[#1b4332] text-white flex items-center justify-center font-bold text-sm">
+                A
+              </div>
+              <div>
+                <div className="text-sm font-semibold text-[#1a1f1c] leading-tight">Alcovia</div>
+                <div className="text-[11px] text-[#5c6660]">Zero-Touch Onboarding</div>
+              </div>
             </div>
-            <div>
-              <div className="text-sm font-semibold text-[#1a1f1c] leading-tight">Alcovia</div>
-              <div className="text-[11px] text-[#5c6660]">Zero-Touch Onboarding</div>
-            </div>
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(!mobileNavOpen)}
+              className="md:hidden p-1.5 rounded-md border border-[#e2e6e1] hover:bg-[#eef2ed]"
+              aria-label="Toggle navigation"
+            >
+              {mobileNavOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
           </div>
 
-          <nav className="p-3 space-y-1">
+          <nav className={`p-3 space-y-1 ${mobileNavOpen ? 'block' : 'hidden md:block'}`}>
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active =
@@ -149,10 +173,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                  onClick={() => setMobileNavOpen(false)}
+                  className={`flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium ${
                     active
-                      ? 'bg-[#d8f3dc] text-[#1b4332]'
-                      : 'text-[#5c6660] hover:bg-[#f8f9f7] hover:text-[#1a1f1c]'
+                      ? 'bg-[#d8f3dc] text-[#1b4332] shadow-2xs'
+                      : 'text-[#5c6660] hover:bg-[#eef2ed] hover:text-[#1a1f1c]'
                   }`}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
@@ -163,14 +188,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </nav>
         </div>
 
-        <div className="p-4 border-t border-[#e2e6e1] space-y-3">
+        <div className={`p-4 border-t border-[#e2e6e1] space-y-3 ${mobileNavOpen ? 'block' : 'hidden md:block'}`}>
           <div className="text-xs">
             <div className="font-medium text-[#1a1f1c] truncate">{meData.user.name}</div>
             <div className="text-[#5c6660] truncate">{meData.user.email}</div>
           </div>
           <button
             onClick={() => logoutMutation.mutate()}
-            className="w-full flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-medium text-[#5c6660] hover:text-[#dc2626] border border-[#e2e6e1] rounded-md hover:bg-[#f8f9f7] transition-colors cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-medium text-[#5c6660] hover:text-[#dc2626] border border-[#e2e6e1] hover:border-red-200 rounded-md hover:bg-red-50/70"
           >
             <LogOut className="w-3.5 h-3.5" />
             Sign Out
@@ -201,28 +226,28 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <button
               onClick={() => advanceMutation.mutate(60)}
               disabled={advanceMutation.isPending}
-              className="px-2.5 py-1 text-xs font-medium rounded border border-[#e2e6e1] bg-white hover:bg-[#f8f9f7] text-[#1a1f1c] cursor-pointer disabled:opacity-50"
+              className="px-2.5 py-1 text-xs font-medium rounded border border-[#e2e6e1] bg-white hover:bg-[#eef2ed] hover:border-[#1b4332]/40 text-[#1a1f1c] disabled:opacity-50"
             >
               +1h
             </button>
             <button
               onClick={() => advanceMutation.mutate(240)}
               disabled={advanceMutation.isPending}
-              className="px-2.5 py-1 text-xs font-medium rounded border border-[#e2e6e1] bg-white hover:bg-[#f8f9f7] text-[#1a1f1c] cursor-pointer disabled:opacity-50"
+              className="px-2.5 py-1 text-xs font-medium rounded border border-[#e2e6e1] bg-white hover:bg-[#eef2ed] hover:border-[#1b4332]/40 text-[#1a1f1c] disabled:opacity-50"
             >
               +4h
             </button>
             <button
               onClick={() => jumpIstMutation.mutate({ hour: 20, forceNextDay: false })}
               disabled={jumpIstMutation.isPending}
-              className="px-2.5 py-1 text-xs font-medium rounded border border-[#e2e6e1] bg-white hover:bg-[#f8f9f7] text-[#1a1f1c] cursor-pointer disabled:opacity-50"
+              className="px-2.5 py-1 text-xs font-medium rounded border border-[#e2e6e1] bg-white hover:bg-[#eef2ed] hover:border-[#1b4332]/40 text-[#1a1f1c] disabled:opacity-50"
             >
               Jump 8 PM IST
             </button>
             <button
               onClick={() => jumpIstMutation.mutate({ hour: 8, forceNextDay: true })}
               disabled={jumpIstMutation.isPending}
-              className="px-2.5 py-1 text-xs font-medium rounded border border-[#1b4332]/30 bg-[#d8f3dc]/60 hover:bg-[#d8f3dc] text-[#1b4332] cursor-pointer disabled:opacity-50"
+              className="px-2.5 py-1 text-xs font-medium rounded border border-[#1b4332]/30 bg-[#d8f3dc]/60 hover:bg-[#d8f3dc] hover:border-[#1b4332]/50 text-[#1b4332] disabled:opacity-50"
             >
               Jump 8 AM Next Day
             </button>
@@ -230,7 +255,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               onClick={() => resetClockMutation.mutate()}
               disabled={resetClockMutation.isPending || !clock?.isSimulated}
               title="Reset demo clock to real time"
-              className="px-2 py-1 text-xs font-medium rounded border border-[#e2e6e1] text-[#5c6660] hover:text-[#1a1f1c] cursor-pointer disabled:opacity-40 inline-flex items-center gap-1"
+              className="px-2 py-1 text-xs font-medium rounded border border-[#e2e6e1] text-[#5c6660] hover:text-[#1a1f1c] hover:bg-[#eef2ed] disabled:opacity-40 inline-flex items-center gap-1"
             >
               <RotateCcw className="w-3 h-3" />
               Reset

@@ -86,36 +86,30 @@ export default function LoginPage() {
         <div className="mt-6 pt-5 border-t border-[#e2e6e1]">
           <div className="text-xs font-medium text-[#5c6660] mb-2">Quick-fill Demo Credentials</div>
           <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setEmail('admin@alcovia.local');
-                setPassword('admin123');
-              }}
-              className="px-2 py-1.5 text-xs border border-[#e2e6e1] rounded hover:bg-[#f8f9f7] cursor-pointer"
-            >
-              Admin
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setEmail('cro@alcovia.local');
-                setPassword('cro123');
-              }}
-              className="px-2 py-1.5 text-xs border border-[#e2e6e1] rounded hover:bg-[#f8f9f7] cursor-pointer"
-            >
-              CRO
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setEmail('kabir.joshi@student.alcovia.local');
-                setPassword('student123');
-              }}
-              className="px-2 py-1.5 text-xs border border-[#e2e6e1] rounded hover:bg-[#f8f9f7] cursor-pointer"
-            >
-              Student
-            </button>
+            {[
+              { label: 'Admin', email: 'admin@alcovia.local', pass: 'admin123' },
+              { label: 'CRO', email: 'cro@alcovia.local', pass: 'cro123' },
+              { label: 'Student', email: 'kabir.joshi@student.alcovia.local', pass: 'student123' },
+            ].map((preset) => {
+              const active = email === preset.email;
+              return (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => {
+                    setEmail(preset.email);
+                    setPassword(preset.pass);
+                  }}
+                  className={`px-2 py-1.5 text-xs font-medium border rounded ${
+                    active
+                      ? 'bg-[#d8f3dc] border-[#1b4332]/40 text-[#1b4332]'
+                      : 'border-[#e2e6e1] bg-white text-[#1a1f1c] hover:bg-[#eef2ed] hover:border-[#1b4332]/30'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>

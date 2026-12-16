@@ -5,6 +5,7 @@ import { Pause, Play, RefreshCw, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { AdminShell } from '@/components/AdminShell';
+import { useToast } from '@/components/ToastProvider';
 import { apiFetch } from '@/lib/api';
 
 interface StudentRow {
@@ -30,6 +31,7 @@ const STAGES = [
 
 export default function AdminStudentsPage() {
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
   const [search, setSearch] = useState('');
   const [stage, setStage] = useState('');
 
@@ -46,13 +48,19 @@ export default function AdminStudentsPage() {
   const pauseMutation = useMutation({
     mutationFn: ({ id, paused }: { id: string; paused: boolean }) =>
       apiFetch(`/api/admin/students/${id}/${paused ? 'resume' : 'pause'}`, { method: 'POST' }),
-    onSuccess: () => queryClient.invalidateQueries(),
+    onSuccess: (_res, vars) => {
+      queryClient.invalidateQueries();
+      showToast(vars.paused ? 'Automation resumed for student' : 'Automation paused for student');
+    },
   });
 
   const resendMutation = useMutation({
     mutationFn: (id: string) =>
       apiFetch<{ onboardingUrl?: string }>(`/api/admin/students/${id}/resend`, { method: 'POST' }),
-    onSuccess: () => queryClient.invalidateQueries(),
+    onSuccess: () => {
+      queryClient.invalidateQueries();
+      showToast('Step notification resent and logged in Outbox');
+    },
   });
 
   return (

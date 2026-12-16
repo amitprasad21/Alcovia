@@ -14,6 +14,7 @@ import {
 import Link from 'next/link';
 import { useState } from 'react';
 import { AdminShell } from '@/components/AdminShell';
+import { useToast } from '@/components/ToastProvider';
 import { apiFetch } from '@/lib/api';
 
 interface DashboardResponse {
@@ -68,6 +69,7 @@ function formatDuration(mins: number) {
 
 export default function AdminDashboardPage() {
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
   const [modalMode, setModalMode] = useState<'trial' | 'webhook' | null>(null);
   const [studentName, setStudentName] = useState('');
   const [studentPhone, setStudentPhone] = useState('');
@@ -113,6 +115,11 @@ export default function AdminDashboardPage() {
     },
     onSuccess: (res) => {
       setLastLink(res.onboardingUrl ?? null);
+      showToast(
+        modalMode === 'trial'
+          ? 'Trial granted & onboarding link generated'
+          : 'Payment webhook processed & onboarding started',
+      );
       setModalMode(null);
       setStudentName('');
       setStudentPhone('');
@@ -143,7 +150,7 @@ export default function AdminDashboardPage() {
                 setFormError(null);
                 setModalMode('webhook');
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-md border border-[#e2e6e1] bg-white hover:bg-[#f8f9f7] text-[#1a1f1c] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-md border border-[#e2e6e1] bg-white hover:bg-[#eef2ed] hover:border-[#1b4332]/40 text-[#1a1f1c]"
             >
               <CreditCard className="w-4 h-4 text-[#1b4332]" />
               Simulate Payment
@@ -153,7 +160,7 @@ export default function AdminDashboardPage() {
                 setFormError(null);
                 setModalMode('trial');
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-md bg-[#1b4332] hover:bg-[#143325] text-white cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-md bg-[#1b4332] hover:bg-[#143325] hover:shadow-xs text-white"
             >
               <Plus className="w-4 h-4" />
               Grant Trial
@@ -399,8 +406,8 @@ export default function AdminDashboardPage() {
 
       {/* Grant Trial / Simulate Payment Modal */}
       {modalMode && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
-          <div className="bg-white border border-[#e2e6e1] rounded-lg max-w-md w-full p-6 shadow-lg">
+        <div className="t-backdrop fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
+          <div className="t-modal bg-white border border-[#e2e6e1] rounded-lg max-w-md w-full p-6 shadow-lg">
             <h2 className="text-base font-semibold text-[#1a1f1c] mb-1">
               {modalMode === 'trial' ? 'Grant Student Trial' : 'Simulate Payment Webhook'}
             </h2>
