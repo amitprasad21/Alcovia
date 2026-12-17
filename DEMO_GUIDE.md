@@ -1,137 +1,170 @@
-# Alcovia — Complete Step-by-Step Loom Recording & Demo Guide (10–15 Minutes)
+# Alcovia Demo Video — Simple Step-by-Step Action & Speaking Script
 
-> **Before You Hit Record (30-Second Prep):**
-> 1. Open **`https://alcovia-self.vercel.app/login`** in Chrome (wakes up Render's free backend so there is zero cold-start delay during recording).
-> 2. Have **one normal Chrome window** (for Admin / CRO / Student) and **one Incognito window or second tab** ready (for the Parent Onboarding Form).
-> 3. Keep your **Demo Credentials** handy:
->    - **Admin:** `admin@alcovia.local` / `admin123`
->    - **CRO:** `cro@alcovia.local` / `cro123`
->    - **Sample Student:** `kabir.joshi@student.alcovia.local` / `student123`
->    - **Any Newly Created Student:** `<generated email from student profile>` / `student123`
-
----
-
-## Roles Overview (Say This Briefly in Your Intro)
-- **Admin (`admin@alcovia.local`):** Full control over the entire onboarding pipeline, granting trials, simulating payments, configuring quiet hours & reminder intervals, editing adaptive questions, pausing/resuming automation, and fast-forwarding the Demo Clock.
-- **CRO (`cro@alcovia.local`):** Customer Relations Officer. Shares the Operations Console to monitor assigned students, view stuck durations, inspect the Notification Outbox, handle Needs Attention escalations, and manually resend steps.
-- **Parent (Public Token Link `/onboarding/<token>`):** Needs **no password**. Opens the unique 48-hour link sent via WhatsApp/Email, sees *only* their own child's details, submits school/grade/city, and receives the APK link. Link self-destructs after 1 use.
-- **Student (`/student`):** Logs in with their credentials; **first login** automatically marks Stage 4 complete (`FIRST_LOGIN_COMPLETED`), runs Stage 5 **Adaptive Onboarding Questions**, and logs Stage 6 **Deep-Work & Daily Study Logs**.
+> **How to Record Your Screen on Windows:**
+> - **Option 1 — Loom (Recommended for submission, gives you a shareable link):**
+>   Open **https://loom.com** (or Loom Desktop App) → choose **Screen + Cam** (or **Screen Only**) → **Full Screen** → press **`Ctrl + Shift + L`** to start/stop recording.
+> - **Option 2 — Windows Built-in Recorder (Xbox Game Bar):**
+>   Click inside your Chrome browser window → press **`Win + Alt + R`** to start recording, and press **`Win + Alt + R`** again to stop. *(Video saves to `C:\Users\<YourName>\Videos\Captures`. Note: Game Bar records only one app window, so keep all tabs inside the same Chrome window!)*
+> - **Option 3 — Windows Snipping Tool (Video):**
+>   Press **`Win + Shift + S`** → click the **Video Camera** icon → drag over your screen → click **Start**.
 
 ---
 
-## PART A — LIVE PRODUCT DEMO (Minutes 0:00 – 8:00)
-
-### Scene 1: Admin Login & Dashboard Overview (0:00 – 1:15)
-1. Start on **`https://alcovia-self.vercel.app/login`**.
-2. Point out the 3 quick-fill buttons (**Admin**, **CRO**, **Student**).
-3. Click **Admin** → click **Sign In**.
-4. You land on **Dashboard (`/admin`)**. Point out:
-   - **KPI Cards:** Total Students, Awaiting Parent Form, Awaiting App Install, Needs Attention (all live from PostgreSQL).
-   - **Onboarding Stage Distribution:** Visual breakdown across Stages 1–6.
-   - **Students in Pipeline (Stuck Duration):** Shows exactly how long each student has been waiting in their current stage.
-   - **Top Demo Clock Bar:** Shows the current **App Clock (IST)** and fast-forward buttons (`+1h`, `+4h`, `Jump 8 PM IST`, `Jump 8 AM Next Day`, `Reset`).
+## Before You Press Record (Do These 3 Things First)
+1. Open Chrome and go to **`https://alcovia-self.vercel.app/login`**. Wait until the page loads (this wakes up the free Render server).
+2. Close unrelated tabs so only **Tab 1** (`alcovia-self.vercel.app/login`) is open.
+3. Keep this file open on your phone or second monitor so you can read the **"SAY THIS"** lines naturally.
 
 ---
 
-### Scene 2: Stage 1–3 — Quiet Hours & Fast-Forward Demo (1:15 – 3:30)
-> *Goal: Prove that a reminder due at night (8 PM–8 AM IST) is NOT skipped and NOT sent at night—it defers to 8:00 AM IST the next day.*
+## PART A — LIVE DEMO (About 7 Minutes)
 
-1. In the top **App Clock (IST)** bar, click **Jump 8 PM IST** (a toast confirms the clock is now at 8:00 PM IST, inside quiet hours).
-2. Click **Simulate Payment** (top-right button on `/admin`).
-3. Fill in the modal:
+### Step 1: Login & Dashboard Overview (1 Minute)
+**DO THIS:**
+1. Press **`Win + Alt + R`** (or start Loom) to begin recording.
+2. On **`https://alcovia-self.vercel.app/login`**, click the **Admin** button (`admin@alcovia.local` fills in).
+3. Click **Sign In**.
+
+**SAY THIS:**
+> *"Hi, I'm Amit. Today I'm walking you through the Alcovia Zero-Touch Student Onboarding & Engagement Engine. The goal of this system is to automate a student's journey from payment or trial all the way to parent onboarding, app installation, first login, and daily engagement—with zero manual chasing.*
+>
+> *I'll start by logging in as an Admin. Here on the Dashboard, all numbers come directly from our PostgreSQL database: total students, students awaiting parent forms, students awaiting app installation, and items in Needs Attention. At the top, we also have our App Clock in IST so we can fast-forward time and test 4-hour reminders and quiet hours live."*
+
+---
+
+### Step 2: Quiet Hours & Triggering Onboarding (2 Minutes)
+**DO THIS:**
+1. Look at the top bar (**App Clock (IST)**). Click **Jump 8 PM IST**.
+   *(You will see a green toast at the bottom-right.)*
+2. Click **Simulate Payment** (top-right dark green button).
+3. Fill in the form:
    - **Student Name:** `Rohan Verma`
    - **Student Phone:** `+919876543210`
    - **Parent Name:** `Suresh Verma`
    - **Parent Email:** `suresh.verma@example.com`
    - **Parent Phone:** `+919876543201`
 4. Click **Start Onboarding**.
-5. **Point out the green banner** that appears at the top with the unique `/onboarding/<token>` link.
-   - **Right-click that link → Open in new tab** (do **not** submit it yet!).
-6. Return to the Admin tab → click **Notification Outbox** in the left sidebar (`/admin/notifications`):
-   - Show that **WhatsApp** + **Email** to Suresh Verma and **In-App** notification to the CRO were sent immediately (`SENT`).
-7. Click **Students & Pipeline** (`/admin/students`) → click **Rohan Verma** (`/admin/students/<id>`):
-   - Show **Activity Timeline**: you will see *"Reminder deferred for IST quiet hours — scheduled for 08:00 am IST"*.
-8. Click **+4h** in the top bar (clock moves to ~12:00 AM IST):
-   - Point out **Reminders Sent is still `0`** (no night-time spam!).
-9. Click **Jump 8 AM Next Day** in the top bar:
-   - Point out the toast *"1 job(s) processed"*, **Reminders Sent is now `1`**, and **Notification Outbox** now has Reminder #1 sent at `8:00 AM IST`!
-10. *(Optional)* Click **Reset** in the top clock bar to return to real IST time.
+5. A green box appears at the top with a link (`/onboarding/...`).
+   - **Right-click that link → Open link in new tab** (this opens **Tab 2**).
+   - Stay on **Tab 1** (Admin) for now—do NOT submit Tab 2 yet!
+
+**SAY THIS:**
+> *"First, let's test IST quiet hours. I'll jump the app clock to 8:00 PM IST, which is inside our 8 PM to 8 AM quiet-hours window.*
+>
+> *Now I'll simulate a successful Razorpay payment for a new student, Rohan Verma. Notice the backend handles this idempotently—if Razorpay sends the exact same webhook three times, only one onboarding process is created.*
+>
+> *Right away, the system generated a unique, expiring parent onboarding link. I've opened it in another tab, but let's pretend the parent hasn't filled it yet."*
 
 ---
 
-### Scene 3: Stage 4 — Parent Form Submission & Token Security (3:30 – 5:00)
-1. Switch to the browser tab with Rohan's **`/onboarding/<token>`** form.
-2. Explain: *"Notice the parent didn't need a password, and this token only loads Rohan's data—no other student's data is accessible."*
-3. Select **Grade (6–12):** `Grade 10`, **Preferred Deep-Work Window:** `Evening (6 PM – 9 PM)`, **School Name:** `DPS Gurugram`, **City:** `Gurugram`.
-4. Click **Complete Parent Onboarding**.
-5. **Prove single-use token security:** Click browser **Refresh (F5)** on that same `/onboarding/<token>` URL → show the error: *"This onboarding link is invalid, expired, or has already been used."*
-6. Switch back to the **Admin** tab → click **Notification Outbox**:
-   - Show that the **APK Download Link** was immediately sent to both the Parent (WhatsApp) and Rohan (SMS), and Rohan's stage is now **`APP_LINK_SENT`**.
+### Step 3: Prove Quiet Hours Deferral to 8:00 AM IST (1.5 Minutes)
+**DO THIS (still on Tab 1 — Admin):**
+1. Click **Notification Outbox** in the left menu.
+   *(Point at the top 3 rows: WhatsApp & Email sent to Suresh Verma, In-App sent to CRO.)*
+2. Click **Students & Pipeline** in the left menu → click **Rohan Verma**.
+   *(Point at Activity Timeline: "Reminder deferred for IST quiet hours — scheduled for 08:00 am IST".)*
+3. Click **+4h** in the top clock bar (clock moves to ~12:00 AM IST).
+   *(Point at **Reminders Sent: 0**.)*
+4. Click **Jump 8 AM Next Day** in the top clock bar.
+   *(Point at **Reminders Sent: 1**!)*
+5. Click **Reset** in the top clock bar to return to real time.
+
+**SAY THIS:**
+> *"In the Notification Outbox, we can see the initial WhatsApp and Email went to the parent and an alert went to the CRO.*
+>
+> *On Rohan's profile, look at the Activity Timeline: the 4-hour follow-up reminder fell during quiet hours, so the scheduler did NOT skip it and did NOT send it at night—it deferred it to 8:00 AM IST the next day.*
+>
+> *If I advance the clock by 4 hours to midnight, Reminders Sent stays at 0. Now when I jump to 8:00 AM the next day, the deferred reminder immediately fires and Reminders Sent becomes 1."*
 
 ---
 
-### Scene 4: Pause/Resume, Needs Attention & CRO View (5:00 – 6:15)
-1. Go to **Needs Attention** (`/admin/needs-attention`):
-   - Show **Diya Verma**'s failed WhatsApp notification (`+910000000000` carrier rejection). Explain: *"Nothing fails silently—failures are retried 3 times, fall back to Email/SMS, and surface here for ops."*
-   - Click **Retry** (or **Mark Resolved**) to show live resolution.
-2. Go to **Students & Pipeline** (`/admin/students`):
-   - Click **Pause** on a student → click **+4h** in the top bar (no reminder fires while paused) → click **Resume**.
-3. Go to **Question Builder** (`/admin/questions`) and **Settings & Rules** (`/admin/settings`) briefly:
-   - Show that reminder intervals, IST quiet hours (`20` to `8`), max reminders (`3`), escalation policy, and the adaptive question tree are all configurable in the UI and saved to PostgreSQL without redeploying.
-4. **Show CRO Login (Quick Switch):**
-   - Click **Sign Out** at the bottom-left of the sidebar.
-   - On `/login`, click **CRO** (`cro@alcovia.local`) → **Sign In** → show that the CRO can monitor students, view Outbox, and handle Needs Attention escalations.
-   - Click **Sign Out** again so you're ready for Scene 5.
+### Step 4: Parent Submits Form & Token Self-Destructs (1.5 Minutes)
+**DO THIS:**
+1. Click **Tab 2** (the `/onboarding/...` Parent Form tab).
+2. Leave the pre-filled details, and fill in:
+   - **Grade (6–12):** `Grade 10`
+   - **Preferred Deep-Work Window:** `Evening (6 PM - 9 PM)`
+   - **School Name:** `DPS Gurugram`
+   - **City:** `Gurugram`
+3. Click **Complete Parent Onboarding**.
+   *(You will see "Registration Completed!".)*
+4. Press **`F5`** (or click browser **Refresh**) on that same tab.
+   *(You will see the red error: "This onboarding link is invalid, expired, or has already been used.")*
+5. Switch back to **Tab 1 (Admin)** → click **Notification Outbox** in the left menu.
+
+**SAY THIS:**
+> *"Now I'm acting as the parent opening the secure link. Notice the parent doesn't need a password, and this token only shows their own child's details.*
+>
+> *I'll select Grade 10, a study window, school, and city, and submit. Immediately, the form saves and the APK download link is sent.*
+>
+> *If anyone refreshes or tries to reuse this link, it is permanently invalidated. Back in the Admin Outbox, we can see the APK download links were sent to both the parent and Rohan, and Rohan's stage moved to `APP_LINK_SENT`."*
 
 ---
 
-### Scene 5: Stage 4 → 5 → 6 — Student First Login, Adaptive Questions & Study Log (6:15 – 8:00)
-1. On **`/login`**, click **Student** (`kabir.joshi@student.alcovia.local` / `student123`) → click **Sign In**.
-2. You land on **`/student`**:
-   - Point out the header: **Stage: `FIRST_LOGIN_COMPLETED`** — *"Logging in for the first time is our explicit app-install/first-login signal."*
+### Step 5: Needs Attention, Pause/Resume & CRO View (1 Minute)
+**DO THIS (on Tab 1 — Admin):**
+1. Click **Needs Attention** in the left menu.
+   *(Point at Diya Verma's failed WhatsApp send.)*
+2. Click **Students & Pipeline** → click **Pause** on any student → click **Resume**.
+3. Click **Sign Out** (bottom-left of sidebar).
+4. On `/login`, click **CRO** → click **Sign In**.
+   *(Show the dashboard briefly.)*
+5. Click **Sign Out** again so you're back on `/login`.
+
+**SAY THIS:**
+> *"Under Needs Attention, nothing fails silently. Here we see Diya Verma's failed WhatsApp due to an invalid phone number—with retry attempts, fallback, and a button to retry or resolve.*
+>
+> *Admins can also pause and resume automation for any student at any time. And if I log in as a CRO—Customer Relations Officer—they get access to monitor their assigned students, view the Outbox, and handle escalations."*
+
+---
+
+### Step 6: Student First Login, Adaptive Questions & Study Log (1.5 Minutes)
+**DO THIS:**
+1. On `/login`, click **Student** (`kabir.joshi@student.alcovia.local`) → click **Sign In**.
+2. You land on **`/student`**. Point at the top-left badge: **`Stage: FIRST_LOGIN_COMPLETED`**.
 3. Under **Adaptive Onboarding Questions**:
-   - Answer **Question 1** (e.g. *Launch a real-world project / startup*).
-   - On **Question 2** (*"Are you preparing for competitive exams?"*):
-     - Click **No** → show that **`target_exam` is NOT displayed**.
-     - Click **Yes** → show that **`target_exam` immediately appears** deterministically!
-   - Answer `target_exam` and **Daily Study Hours** → show the **`Completed`** badge and stage updating to **`ACTIVE`**.
-4. Under **Deep-Work & Daily Study Log** (Stage 6):
-   - Enter `45` minutes and `"Physics + startup pitch notes"` → click **Log Study** → show it saved below.
-5. *(Optional)* Sign out, log back in as **Admin**, and show Kabir Joshi is now **`ACTIVE`** on the Dashboard!
+   - Click any answer on Question 1.
+   - On Question 2 (*"Are you preparing for competitive exams?"*):
+     - Click **No** → show that no exam question appears.
+     - Click **Yes** → show *"Which competitive exam are you targeting?"* immediately appears!
+   - Pick an exam and pick daily study hours → **`Completed`** badge appears.
+4. Under **Deep-Work & Daily Study Log**:
+   - Leave `45` minutes, type `"Math + project work"`, click **Log Study**.
+
+**SAY THIS:**
+> *"Finally, let's log in as a student, Kabir Joshi. The moment Kabir authenticates for the first time, our backend detects first login and updates his stage to `FIRST_LOGIN_COMPLETED`, stopping install reminders.*
+>
+> *Next is Stage 5: Adaptive Onboarding. Notice this is rule-based and deterministic—if Kabir answers No to competitive exams, exam-prep questions are never shown. If he answers Yes, the target exam question appears immediately. All questions and branching rules can be edited from the Admin Question Builder without redeploying.*
+>
+> *And at the bottom, we have a working Stage 6 slice where Kabir can log his daily study minutes; missing logs trigger automated nudges from student to parent to CRO."*
 
 ---
 
-## PART B — ENGINEERING REASONING (Minutes 8:00 – 12:30)
+## PART B — ENGINEERING REASONING (About 3–4 Minutes)
 
-Cover these 7 points clearly while showing your code or dashboard:
+*(Stay on the `/student` or `/admin` screen—or show your VS Code / GitHub repo—and speak through these 6 clear points:)*
 
-1. **Architecture & Stack:**
-   - Monorepo (`apps/web` Next.js App Router, `apps/api` Express + BullMQ, `packages/shared` Zod schemas + IST time utilities).
-   - PostgreSQL (Neon) via Prisma ORM + Redis (Upstash) for BullMQ delayed jobs.
-   - Separated Express API/worker from Next.js so background workers and restart recovery run reliably in a long-lived Node process.
+**SAY THIS:**
+> *"To wrap up, here is the engineering reasoning behind the system:*
+>
+> 1. ***Architecture:* I built a TypeScript monorepo with Next.js on Vercel for the frontend, Express + BullMQ on Render for the backend, Neon PostgreSQL with Prisma for persistence, and Upstash Redis for delayed jobs. Keeping Express separate from Next.js lets the BullMQ worker run reliably in a persistent process.**
+>
+> 2. ***Idempotency:* Duplicate webhooks or double-clicks never start onboarding twice because `WebhookEvent.eventId` and `Payment.idempotencyKey` have unique constraints in PostgreSQL, wrapped in a Prisma transaction. Scheduled reminders also use deterministic `bullJobId` keys and atomic `updateMany` claims so no reminder is sent twice.**
+>
+> 3. ***No Silent Failures:* Every notification creates a persistent `Notification` and `NotificationAttempt` record. Failures retry up to 3 times, fall back to an alternate channel like SMS or Email, and appear in Needs Attention.**
+>
+> 4. ***Restart Safety:* Pending jobs live in both Redis and PostgreSQL (`WorkflowJob`). On server startup, `recoverPendingJobs()` re-enqueues any unfinished jobs without duplicating them.**
+>
+> 5. ***IST Quiet Hours:* All scheduling converts timestamps to `Asia/Kolkata` (`UTC+05:30`) independent of the server timezone, deferring night-time reminders to 8:00 AM IST the next day.**
+>
+> 6. ***Decision Engine & 10x Scale:* Branching is deliberately rule-based so an LLM can never contradict a student's saved answers; an LLM would only be used for optional roadmap summaries. At 10,000 students, the first bottlenecks would be single-process worker throughput and provider rate limits, which we'd solve by scaling BullMQ workers into a separate pool and adding Redis-backed per-channel rate limiting.*
+>
+> *Thank you for watching!"*
 
-2. **Idempotency (Zero Duplicate Onboardings or Messages):**
-   - `WebhookEvent.eventId` and `Payment.idempotencyKey` have database-level `UNIQUE` constraints.
-   - `triggerOnboarding()` wraps student/parent/payment/process/token creation in a single `prisma.$transaction`.
-   - `WorkflowJob` uses deterministic `bullJobId` (`reminder-${studentId}-${stage}-${cycle}`) + atomic `updateMany` claiming so concurrent workers or double-clicks never send duplicate reminders.
+---
 
-3. **No Silent Failures (Retries + Fallback + Needs Attention):**
-   - Every notification creates a persistent `Notification` + `NotificationAttempt` record.
-   - Failed deliveries retry up to 3 times, automatically trigger a fallback channel (`WHATSAPP → SMS → EMAIL`), log an `ActivityEvent`, and surface in **Needs Attention** (`/admin/needs-attention`).
-
-4. **Restart Safety:**
-   - Delayed reminders live in Redis (BullMQ) AND `WorkflowJob` in PostgreSQL.
-   - On server startup, `schedulerService.recoverPendingJobs()` queries `SCHEDULED`/`DEFERRED` jobs from Postgres and re-enqueues them with the same `bullJobId` so nothing is lost or duplicated across restarts.
-
-5. **IST Quiet Hours (`Asia/Kolkata`):**
-   - `packages/shared/src/time.ts` calculates `UTC+05:30` wall-clock hours independent of the server's OS timezone.
-   - Reminders between `20:00` and `08:00 IST` are deferred to `08:00 IST` next day—never dropped.
-
-6. **Adaptive Question Engine & Where LLM Fits vs. Rules:**
-   - `QuestionService` evaluates `BranchingRule` deterministically against saved `OnboardingAnswer` rows, guaranteeing a student is never shown contradictory questions.
-   - **Why rule-based?** Branching correctness is safety-critical—an LLM must never hallucinate or override prior facts. An LLM would only add value for optional post-onboarding roadmap summaries or friendly copy personalization.
-
-7. **V1 Limitations, Key Metrics & 10x–10,000 Scale:**
-   - **V1 cuts:** Mocked SMS/WhatsApp/Email adapters (ready to swap for Twilio/Meta/Resend), single global quiet-hours config (easily extendable per-parent).
-   - **Metrics to watch:** Time-to-First-Login, Parent Form Conversion Rate, % of Reminders Deferred/Escalated, Notification Failure Rate, and 7-Day Study Log Streak.
-   - **What breaks first at 10,000 students:** Single-process BullMQ worker + provider rate limits → solution: split the worker into an autoscaled worker pool, add Redis-backed per-channel rate limiting, and partition/archive `ActivityEvent` & `NotificationAttempt` tables.
+### Stop Recording
+Press **`Win + Alt + R`** (or click Stop in Loom), copy your Loom link, and submit:
+- **GitHub Repo:** `https://github.com/amitprasad21/Alcovia`
+- **Live App:** `https://alcovia-self.vercel.app/login`
+- **Loom Video:** your recorded link
