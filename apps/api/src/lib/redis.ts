@@ -1,9 +1,16 @@
 import { Redis } from 'ioredis';
 import { env } from '../config/env.js';
 
-export const redisConnection = new Redis(env.REDIS_URL, {
+// Ensure Upstash URLs always use TLS (rediss://) even if configured as redis://
+const normalizedRedisUrl =
+  env.REDIS_URL.includes('.upstash.io') && env.REDIS_URL.startsWith('redis://')
+    ? env.REDIS_URL.replace(/^redis:\/\//, 'rediss://')
+    : env.REDIS_URL;
+
+export const redisConnection = new Redis(normalizedRedisUrl, {
   maxRetriesPerRequest: null,
-  ...(env.REDIS_URL.startsWith('rediss://')
+  enableReadyCheck: false,
+  ...(normalizedRedisUrl.startsWith('rediss://')
     ? { tls: { rejectUnauthorized: false } }
     : {}),
 });
