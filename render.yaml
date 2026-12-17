@@ -3,7 +3,7 @@ services:
     name: alcovia-api
     runtime: node
     plan: free
-    buildCommand: npm install --include=dev && npm run build --workspace=packages/shared && npm run build --workspace=apps/api && npx --workspace=apps/api prisma generate
+    buildCommand: npm install --include=dev && npm run build --workspace=packages/shared && npx --workspace=apps/api prisma generate && npm run build --workspace=apps/api
     startCommand: npx --workspace=apps/api prisma migrate deploy && node apps/api/dist/index.js
     healthCheckPath: /health
     envVars:
