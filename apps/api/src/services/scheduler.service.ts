@@ -108,10 +108,15 @@ export class SchedulerService {
     for (const wf of jobs) {
       if (this.queue) {
         try {
-          const bullJob = await this.queue.getJob(wf.bullJobId);
-          if (bullJob) await bullJob.remove();
+          await Promise.race([
+            (async () => {
+              const bullJob = await this.queue!.getJob(wf.bullJobId);
+              if (bullJob) await bullJob.remove();
+            })(),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 1500)),
+          ]);
         } catch {
-          // Job may already be active or removed
+          // Job may already be active, removed, or Redis slow
         }
       }
     }
@@ -190,11 +195,20 @@ export class SchedulerService {
 
     if (this.queue) {
       const delayMs = Math.max(0, scheduledAt.getTime() - now.getTime());
-      await this.queue.add(
-        'send-reminder',
-        { workflowJobId: wf.id, studentId, stage, cycle },
-        { jobId: bullJobId, delay: delayMs },
-      );
+      try {
+        await Promise.race([
+          this.queue.add(
+            'send-reminder',
+            { workflowJobId: wf.id, studentId, stage, cycle },
+            { jobId: bullJobId, delay: delayMs },
+          ),
+          new Promise((_, reject) =>
+            setTimeout(() => reject(new Error('BullMQ enqueue timeout')), 2000),
+          ),
+        ]);
+      } catch (err) {
+        console.warn('[Scheduler] BullMQ enqueue skipped/timed out (saved in Postgres):', (err as Error).message);
+      }
     }
 
     return wf;

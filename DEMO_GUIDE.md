@@ -43,7 +43,7 @@
    - **Student Phone:** `+919876543210`
    - **Parent Name:** `Suresh Verma`
    - **Parent Email:** `suresh.verma@example.com`
-   - **Parent Phone:** `+919876500001`
+   - **Parent Phone:** `+919876543201`
 4. Click **Start Onboarding**.
 5. **Point out the green banner** that appears at the top with the unique `/onboarding/<token>` link.
    - **Right-click that link → Open in new tab** (do **not** submit it yet!).
