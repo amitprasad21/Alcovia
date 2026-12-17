@@ -5,7 +5,7 @@ import { BookOpen, CheckCircle2, LogOut } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, setAuthToken } from '@/lib/api';
 
 interface StudentMeResponse {
   student: {
@@ -71,7 +71,10 @@ export default function StudentPortalPage() {
 
   const logoutMutation = useMutation({
     mutationFn: () => apiFetch('/api/auth/logout', { method: 'POST' }),
-    onSuccess: () => router.push('/login'),
+    onSuccess: () => {
+      setAuthToken(null);
+      router.push('/login');
+    },
   });
 
   if (isLoading) {

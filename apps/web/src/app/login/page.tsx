@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, setAuthToken } from '@/lib/api';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -16,10 +16,11 @@ export default function LoginPage() {
     setError(null);
     setLoading(true);
     try {
-      const res = await apiFetch<{ user: { role: string } }>('/api/auth/login', {
+      const res = await apiFetch<{ token?: string; user: { role: string } }>('/api/auth/login', {
         method: 'POST',
         body: JSON.stringify({ email, password }),
       });
+      if (res.token) setAuthToken(res.token);
       if (res.user.role === 'STUDENT') {
         router.push('/student');
       } else {

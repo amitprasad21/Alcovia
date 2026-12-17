@@ -17,7 +17,7 @@ import {
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ReactNode, useState } from 'react';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, setAuthToken } from '@/lib/api';
 import { useToast } from './ToastProvider';
 
 interface ClockState {
@@ -104,6 +104,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const logoutMutation = useMutation({
     mutationFn: () => apiFetch('/api/auth/logout', { method: 'POST' }),
     onSuccess: () => {
+      setAuthToken(null);
       router.push('/login');
     },
   });
