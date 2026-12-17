@@ -70,7 +70,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
         body: JSON.stringify({ minutes }),
       }),
     onSuccess: (res, minutes) => {
-      queryClient.invalidateQueries();
+      queryClient.invalidateQueries({ queryKey: ['admin-clock'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-students'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-notifications'] });
       showToast(
         `Clock advanced +${minutes / 60}h (${res.processedJobs ?? 0} due job(s) processed)`,
       );
@@ -85,7 +88,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
         body: JSON.stringify(payload),
       }),
     onSuccess: (res) => {
-      queryClient.invalidateQueries();
+      queryClient.invalidateQueries({ queryKey: ['admin-clock'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-students'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-notifications'] });
       showToast(
         `Clock jumped to ${res.clock?.istFormatted ?? 'target IST'} (${res.processedJobs ?? 0} job(s) processed)`,
       );
@@ -96,7 +102,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const resetClockMutation = useMutation({
     mutationFn: () => apiFetch('/api/admin/clock/reset', { method: 'POST' }),
     onSuccess: () => {
-      queryClient.invalidateQueries();
+      queryClient.invalidateQueries({ queryKey: ['admin-clock'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
       showToast('Demo clock reset to real IST time');
     },
   });

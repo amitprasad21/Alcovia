@@ -5,7 +5,8 @@ import { BookOpen, CheckCircle2, LogOut } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { apiFetch, setAuthToken } from '@/lib/api';
+import { useToast } from '@/components/ToastProvider';
+import { ApiError, apiFetch, setAuthToken } from '@/lib/api';
 
 interface StudentMeResponse {
   student: {
@@ -39,10 +40,11 @@ interface StudentMeResponse {
 export default function StudentPortalPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
   const [minutes, setMinutes] = useState(45);
   const [notes, setNotes] = useState('');
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['student-me'],
     queryFn: () => apiFetch<StudentMeResponse>('/api/student/me'),
     retry: false,
@@ -54,7 +56,13 @@ export default function StudentPortalPage() {
         method: 'POST',
         body: JSON.stringify({ answers }),
       }),
-    onSuccess: () => queryClient.invalidateQueries(),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['student-me'] });
+      showToast('Answer saved');
+    },
+    onError: (err) => {
+      showToast(err instanceof Error ? err.message : 'Failed to save answer', 'error');
+    },
   });
 
   const studyLogMutation = useMutation({
@@ -65,7 +73,11 @@ export default function StudentPortalPage() {
       }),
     onSuccess: () => {
       setNotes('');
-      queryClient.invalidateQueries();
+      queryClient.invalidateQueries({ queryKey: ['student-me'] });
+      showToast('Daily study log saved');
+    },
+    onError: (err) => {
+      showToast(err instanceof Error ? err.message : 'Failed to log study session', 'error');
     },
   });
 
@@ -85,20 +97,38 @@ export default function StudentPortalPage() {
     );
   }
 
+  const isAuthError =
+    error instanceof ApiError && (error.status === 401 || error.status === 403);
+
   if (error || !data?.student) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#f8f9f7] p-6">
         <div className="bg-white border border-[#e2e6e1] rounded-lg p-8 max-w-md w-full text-center">
-          <h1 className="text-lg font-semibold mb-2">Student Sign-In Required</h1>
+          <h1 className="text-lg font-semibold mb-2">
+            {isAuthError || !error ? 'Student Sign-In Required' : 'Unable to Load Student Portal'}
+          </h1>
           <p className="text-sm text-[#5c6660] mb-5">
-            Sign in with your student credentials to complete your first login and adaptive onboarding.
+            {isAuthError || !error
+              ? 'Sign in with your student credentials to complete your first login and adaptive onboarding.'
+              : error instanceof Error
+                ? error.message
+                : 'A network error occurred.'}
           </p>
-          <Link
-            href="/login"
-            className="inline-block px-4 py-2 bg-[#1b4332] text-white text-sm font-medium rounded-md"
-          >
-            Go to Login
-          </Link>
+          {isAuthError || !error ? (
+            <Link
+              href="/login"
+              className="inline-block px-4 py-2 bg-[#1b4332] text-white text-sm font-medium rounded-md"
+            >
+              Go to Login
+            </Link>
+          ) : (
+            <button
+              onClick={() => refetch()}
+              className="inline-block px-4 py-2 bg-[#1b4332] text-white text-sm font-medium rounded-md"
+            >
+              Retry
+            </button>
+          )}
         </div>
       </div>
     );

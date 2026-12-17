@@ -1,9 +1,9 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pause, Play, RefreshCw, Search } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AdminShell } from '@/components/AdminShell';
 import { useToast } from '@/components/ToastProvider';
 import { apiFetch } from '@/lib/api';
@@ -33,23 +33,31 @@ export default function AdminStudentsPage() {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [stage, setStage] = useState('');
 
-  const { data, isLoading } = useQuery({
-    queryKey: ['admin-students', search, stage],
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  const { data, isLoading, isFetching, error } = useQuery({
+    queryKey: ['admin-students', debouncedSearch, stage],
     queryFn: () => {
       const params = new URLSearchParams();
-      if (search) params.set('search', search);
+      if (debouncedSearch) params.set('search', debouncedSearch);
       if (stage) params.set('stage', stage);
-      return apiFetch<{ students: StudentRow[] }>(`/api/admin/students?${params.toString()}`);
+      return apiFetch<{ students: StudentRow[]; total: number }>(`/api/admin/students?${params.toString()}`);
     },
+    placeholderData: keepPreviousData,
   });
 
   const pauseMutation = useMutation({
     mutationFn: ({ id, paused }: { id: string; paused: boolean }) =>
       apiFetch(`/api/admin/students/${id}/${paused ? 'resume' : 'pause'}`, { method: 'POST' }),
     onSuccess: (_res, vars) => {
-      queryClient.invalidateQueries();
+      queryClient.invalidateQueries({ queryKey: ['admin-students'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
       showToast(vars.paused ? 'Automation resumed for student' : 'Automation paused for student');
     },
   });
@@ -58,7 +66,8 @@ export default function AdminStudentsPage() {
     mutationFn: (id: string) =>
       apiFetch<{ onboardingUrl?: string }>(`/api/admin/students/${id}/resend`, { method: 'POST' }),
     onSuccess: () => {
-      queryClient.invalidateQueries();
+      queryClient.invalidateQueries({ queryKey: ['admin-students'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-notifications'] });
       showToast('Step notification resent and logged in Outbox');
     },
   });
@@ -100,8 +109,14 @@ export default function AdminStudentsPage() {
           </select>
         </div>
 
+        {error && (
+          <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-[#dc2626]">
+            Failed to load students: {error instanceof Error ? error.message : 'Unknown error'}
+          </div>
+        )}
+
         {/* Table */}
-        <div className="bg-white border border-[#e2e6e1] rounded-lg overflow-x-auto">
+        <div className={`bg-white border border-[#e2e6e1] rounded-lg overflow-x-auto transition-opacity ${isFetching && !isLoading ? 'opacity-75' : 'opacity-100'}`}>
           {isLoading ? (
             <div className="p-8 text-center text-sm text-[#5c6660]">Loading students...</div>
           ) : !data?.students.length ? (

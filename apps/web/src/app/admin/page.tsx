@@ -8,6 +8,7 @@ import {
   Clock,
   CreditCard,
   Plus,
+  RefreshCw,
   Send,
   Users,
 } from 'lucide-react';
@@ -79,9 +80,10 @@ export default function AdminDashboardPage() {
   const [lastLink, setLastLink] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, isFetching, dataUpdatedAt, error, refetch } = useQuery({
     queryKey: ['admin-dashboard'],
     queryFn: () => apiFetch<DashboardResponse>('/api/admin/dashboard'),
+    refetchInterval: 30_000,
   });
 
   const triggerMutation = useMutation({
@@ -127,7 +129,9 @@ export default function AdminDashboardPage() {
       setParentEmail('');
       setParentPhone('');
       setFormError(null);
-      queryClient.invalidateQueries();
+      queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-students'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-notifications'] });
     },
     onError: (err) => {
       setFormError(err instanceof Error ? err.message : 'Failed to trigger onboarding');
@@ -144,7 +148,17 @@ export default function AdminDashboardPage() {
               Real-time pipeline visibility, IST reminder automation, and exception handling.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => refetch()}
+              disabled={isFetching}
+              title={dataUpdatedAt ? `Last updated ${new Date(dataUpdatedAt).toLocaleTimeString()}` : 'Refresh dashboard'}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-md border border-[#e2e6e1] bg-white hover:bg-[#eef2ed] text-[#5c6660] hover:text-[#1a1f1c]"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
+              {dataUpdatedAt ? `Updated ${new Date(dataUpdatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Refresh'}
+            </button>
             <button
               onClick={() => {
                 setFormError(null);

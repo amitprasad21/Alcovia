@@ -27,6 +27,7 @@ interface TokenData {
 export default function ParentOnboardingPage() {
   const { token } = useParams<{ token: string }>();
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
@@ -64,6 +65,7 @@ export default function ParentOnboardingPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setSubmitting(true);
     try {
       await apiFetch(`/api/parent/onboarding/${token}`, {
         method: 'POST',
@@ -82,6 +84,8 @@ export default function ParentOnboardingPage() {
       setSubmitted(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Submission failed');
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -225,9 +229,10 @@ export default function ParentOnboardingPage() {
 
             <button
               type="submit"
-              className="w-full py-2.5 px-4 bg-[#1b4332] hover:bg-[#143325] text-white text-sm font-medium rounded-md cursor-pointer"
+              disabled={submitting}
+              className="w-full py-2.5 px-4 bg-[#1b4332] hover:bg-[#143325] text-white text-sm font-medium rounded-md disabled:opacity-50"
             >
-              Complete Parent Onboarding
+              {submitting ? 'Submitting...' : 'Complete Parent Onboarding'}
             </button>
           </form>
         )}

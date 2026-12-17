@@ -19,25 +19,41 @@ adminRouter.use(requireAuth, requireRole('ADMIN', 'CRO'));
 
 adminRouter.get('/dashboard', async (_req, res) => {
   const now = await clockService.getNow();
-  const [students, failedNotifications, needsAttentionCount, recentActivity, clockState] =
-    await Promise.all([
-      prisma.student.findMany({
-        include: {
-          parent: { select: { name: true, phone: true, email: true } },
-          assignedCro: { select: { id: true, name: true } },
-          onboardingProcess: true,
-        },
-        orderBy: { stageEnteredAt: 'asc' },
-      }),
-      prisma.notification.count({ where: { status: 'FAILED' } }),
-      prisma.notification.count({ where: { isNeedsAttention: true, resolvedAt: null } }),
-      prisma.activityEvent.findMany({
-        take: 15,
-        orderBy: { createdAt: 'desc' },
-        include: { student: { select: { id: true, name: true } } },
-      }),
-      clockService.getState(),
-    ]);
+  const [
+    stageGroups,
+    stuckRaw,
+    failedNotifications,
+    needsAttentionCount,
+    recentActivity,
+    clockState,
+    notificationSummary,
+  ] = await Promise.all([
+    prisma.student.groupBy({
+      by: ['currentStage'],
+      _count: { _all: true },
+    }),
+    prisma.student.findMany({
+      where: { currentStage: { not: 'ACTIVE' } },
+      take: 10,
+      orderBy: { stageEnteredAt: 'asc' },
+      include: {
+        assignedCro: { select: { id: true, name: true } },
+        onboardingProcess: { select: { reminderCount: true, escalatedAt: true } },
+      },
+    }),
+    prisma.notification.count({ where: { status: 'FAILED' } }),
+    prisma.notification.count({ where: { isNeedsAttention: true, resolvedAt: null } }),
+    prisma.activityEvent.findMany({
+      take: 15,
+      orderBy: { createdAt: 'desc' },
+      include: { student: { select: { id: true, name: true } } },
+    }),
+    clockService.getState(),
+    prisma.notification.groupBy({
+      by: ['status'],
+      _count: { _all: true },
+    }),
+  ]);
 
   const stageCounts: Record<string, number> = {
     TRIGGERED: 0,
@@ -49,36 +65,33 @@ adminRouter.get('/dashboard', async (_req, res) => {
     ACTIVE: 0,
   };
 
-  for (const s of students) {
-    stageCounts[s.currentStage] = (stageCounts[s.currentStage] ?? 0) + 1;
+  let totalStudents = 0;
+  for (const g of stageGroups) {
+    stageCounts[g.currentStage] = g._count._all;
+    totalStudents += g._count._all;
   }
 
-  const stuckStudents = students
-    .filter((s) => s.currentStage !== 'ACTIVE')
-    .map((s) => ({
-      id: s.id,
-      name: s.name,
-      currentStage: s.currentStage,
-      stuckMinutes: Math.max(0, Math.round((now.getTime() - s.stageEnteredAt.getTime()) / 60_000)),
-      automationPaused: s.automationPaused,
-      reminderCount: s.onboardingProcess?.reminderCount ?? 0,
-      escalatedAt: s.onboardingProcess?.escalatedAt ?? null,
-      croName: s.assignedCro?.name ?? 'Unassigned',
-    }))
-    .slice(0, 10);
-
-  const notificationSummary = await prisma.notification.groupBy({
-    by: ['status'],
-    _count: { _all: true },
-  });
+  const stuckStudents = stuckRaw.map((s) => ({
+    id: s.id,
+    name: s.name,
+    currentStage: s.currentStage,
+    stuckMinutes: Math.max(0, Math.round((now.getTime() - s.stageEnteredAt.getTime()) / 60_000)),
+    automationPaused: s.automationPaused,
+    reminderCount: s.onboardingProcess?.reminderCount ?? 0,
+    escalatedAt: s.onboardingProcess?.escalatedAt ?? null,
+    croName: s.assignedCro?.name ?? 'Unassigned',
+  }));
 
   res.json({
     metrics: {
-      totalStudents: students.length,
+      totalStudents,
       awaitingParentForm: stageCounts.PARENT_LINK_SENT,
       awaitingAppInstall: stageCounts.APP_LINK_SENT,
       notLoggedIn: stageCounts.PARENT_LINK_SENT + stageCounts.APP_LINK_SENT,
-      completedOnboarding: stageCounts.FIRST_LOGIN_COMPLETED + stageCounts.ADAPTIVE_ONBOARDING_COMPLETED + stageCounts.ACTIVE,
+      completedOnboarding:
+        stageCounts.FIRST_LOGIN_COMPLETED +
+        stageCounts.ADAPTIVE_ONBOARDING_COMPLETED +
+        stageCounts.ACTIVE,
       activeStudents: stageCounts.ACTIVE,
       failedNotifications,
       needsAttentionCount,
@@ -103,28 +116,37 @@ adminRouter.get('/students', async (req, res) => {
   const now = await clockService.getNow();
   const search = (req.query.search as string | undefined)?.trim();
   const stage = req.query.stage as OnboardingStage | undefined;
+  const page = Math.max(1, Number(req.query.page) || 1);
+  const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 50));
 
-  const students = await prisma.student.findMany({
-    where: {
-      ...(stage ? { currentStage: stage } : {}),
-      ...(search
-        ? {
-            OR: [
-              { name: { contains: search, mode: 'insensitive' } },
-              { email: { contains: search, mode: 'insensitive' } },
-              { parent: { name: { contains: search, mode: 'insensitive' } } },
-              { parent: { email: { contains: search, mode: 'insensitive' } } },
-            ],
-          }
-        : {}),
-    },
-    include: {
-      parent: true,
-      assignedCro: { select: { id: true, name: true, email: true } },
-      onboardingProcess: true,
-    },
-    orderBy: { createdAt: 'desc' },
-  });
+  const where = {
+    ...(stage ? { currentStage: stage } : {}),
+    ...(search
+      ? {
+          OR: [
+            { name: { contains: search, mode: 'insensitive' as const } },
+            { email: { contains: search, mode: 'insensitive' as const } },
+            { parent: { name: { contains: search, mode: 'insensitive' as const } } },
+            { parent: { email: { contains: search, mode: 'insensitive' as const } } },
+          ],
+        }
+      : {}),
+  };
+
+  const [students, total] = await Promise.all([
+    prisma.student.findMany({
+      where,
+      include: {
+        parent: true,
+        assignedCro: { select: { id: true, name: true, email: true } },
+        onboardingProcess: true,
+      },
+      orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit,
+    }),
+    prisma.student.count({ where }),
+  ]);
 
   const enriched = students.map((s) => ({
     ...s,
@@ -134,7 +156,7 @@ adminRouter.get('/students', async (req, res) => {
         : Math.max(0, Math.round((now.getTime() - s.stageEnteredAt.getTime()) / 60_000)),
   }));
 
-  res.json({ students: enriched });
+  res.json({ students: enriched, total, page, limit });
 });
 
 adminRouter.post('/students/trial', async (req, res) => {
