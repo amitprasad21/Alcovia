@@ -3,4 +3,7 @@ import { env } from '../config/env.js';
 
 export const redisConnection = new Redis(env.REDIS_URL, {
   maxRetriesPerRequest: null,
+  ...(env.REDIS_URL.startsWith('rediss://')
+    ? { tls: { rejectUnauthorized: false } }
+    : {}),
 });
